@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCTA · Prototipo de interfaz</title>
+<style>
+  :root{
+    --primary:#1e4e79; --primary-2:#2d6aa3; --primary-soft:#e7eff7;
+    --bg:#f3f5f8; --card:#ffffff; --text:#1f2733; --muted:#5f6b7a; --line:#dde3ea;
+    --st-pend:#8a94a3; --st-carg:#2d6aa3; --st-obs:#c27c0e; --st-apr:#2e8540; --st-atr:#c0392b;
+    --note:#fff6db; --note-line:#e6c65c;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  button{font:inherit;cursor:pointer}
+  select,input,textarea{font:inherit}
+  .disclaimer{background:#28313d;color:#e8edf3;font-size:12px;text-align:center;padding:6px 12px}
+  .disclaimer b{color:#fff}
+
+  /* Inicio */
+  .login{max-width:980px;margin:40px auto;padding:0 20px}
+  .login h1{font-size:28px;margin:0 0 4px;color:var(--primary)}
+  .login .sub{color:var(--muted);margin:0 0 28px}
+  .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .role-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:10px}
+  .role-card h3{margin:0;font-size:17px}
+  .role-card p{margin:0;color:var(--muted);flex:1}
+  .role-card ul{margin:0;padding-left:18px;color:var(--muted);font-size:13px}
+  .sso{margin-top:22px;font-size:13px;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);padding:12px 16px}
+
+  /* Aplicación */
+  .app{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 29px)}
+  .side{background:var(--primary);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+  .brand{font-weight:700;font-size:20px;letter-spacing:.5px;padding:0 10px 2px}
+  .brand-sub{font-size:11.5px;opacity:.8;padding:0 10px 16px;border-bottom:1px solid rgba(255,255,255,.18);margin-bottom:10px}
+  .nav-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;color:#fff;text-align:left;padding:9px 10px;border-radius:8px;opacity:.88}
+  .nav-item:hover{background:rgba(255,255,255,.1);opacity:1}
+  .nav-item.active{background:#fff;color:var(--primary);opacity:1;font-weight:600}
+  .side .spacer{flex:1}
+  .side .who{font-size:12px;opacity:.9;padding:10px;border-top:1px solid rgba(255,255,255,.18)}
+  .side .who b{display:block;font-size:13px}
+  .link-btn{background:none;border:0;color:#cfe0f1;text-decoration:underline;padding:0;font-size:12px;margin-top:6px}
+
+  .main{padding:22px 28px 40px;min-width:0}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .topbar h2{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
+  .topbar .crumb{color:var(--muted);font-size:13px}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:5px 12px}
+  .toggle input{accent-color:var(--primary)}
+
+  .ver{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:5px;letter-spacing:.3px;vertical-align:middle}
+  .v1{background:#dbeafe;color:#1e40af}
+  .v2{background:#ede4fb;color:#5b2ea6}
+  .v3{background:#e5e7eb;color:#374151}
+  .nav-item.active .v1,.nav-item.active .v2{filter:none}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .card h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}
+  .grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .kpi .n{font-size:26px;font-weight:700}
+  .kpi .l{color:var(--muted);font-size:12.5px}
+  .deadline{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--primary-soft);border:1px solid #c9dbec;border-radius:var(--radius);padding:12px 16px;margin-bottom:16px}
+  .deadline .big{font-size:20px;font-weight:700;color:var(--primary)}
+
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600;background:#fafbfc}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.total td{font-weight:700;background:#f7f9fb}
+  .table-wrap{overflow-x:auto}
+
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;border:0;white-space:nowrap}
+  .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .s-pendiente{background:#eef0f3;color:var(--st-pend)}
+  .s-cargado{background:#e3eef9;color:var(--st-carg)}
+  .s-observado{background:#fdf1dc;color:var(--st-obs)}
+  .s-aprobado{background:#e2f3e6;color:var(--st-apr)}
+  .s-atrasado{background:#fbe4e1;color:var(--st-atr)}
+  button.chip:hover{outline:2px solid rgba(0,0,0,.12)}
+  .legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted);align-items:center}
+
+  .btn{border:1px solid var(--line);background:#fff;color:var(--text);padding:8px 14px;border-radius:8px;font-weight:600}
+  .btn:hover{border-color:#b9c4d0}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-2)}
+  .btn.ok{background:var(--st-apr);border-color:var(--st-apr);color:#fff}
+  .btn.warn{background:#fff;border-color:var(--st-obs);color:var(--st-obs)}
+  .btn.sm{padding:5px 10px;font-size:12.5px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+  .field label{font-size:12.5px;color:var(--muted);font-weight:600}
+  .field select,.field input,.field textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+
+  .note{background:var(--note);border:1px solid var(--note-line);border-left:5px solid var(--note-line);border-radius:8px;padding:9px 12px;font-size:13px;margin:12px 0}
+  .note b{color:#7a5b00}
+  body.hide-notes .note{display:none}
+
+  .drop{border:2px dashed #b9c8d8;border-radius:var(--radius);padding:28px;text-align:center;background:#fafcfe;color:var(--muted)}
+  .drop strong{color:var(--text)}
+  .steps{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+  .step{font-size:12.5px;padding:5px 11px;border-radius:20px;background:#eef0f3;color:var(--muted);font-weight:600}
+  .step.on{background:var(--primary);color:#fff}
+  .step.done{background:#e2f3e6;color:var(--st-apr)}
+
+  .two{display:grid;grid-template-columns:260px 1fr;gap:16px}
+  .list-item{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+  .list-item.active{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+  .list-item small{display:block;color:var(--muted)}
+  dl.ficha{display:grid;grid-template-columns:190px 1fr;gap:8px 16px;margin:0}
+  dl.ficha dt{color:var(--muted);font-weight:600;font-size:13px}
+  dl.ficha dd{margin:0}
+  .formula{font-family:ui-monospace,Consolas,monospace;background:#f4f6f9;border:1px solid var(--line);border-radius:6px;padding:6px 9px;display:inline-block}
+
+  .flag{color:var(--st-atr);font-weight:700;font-size:12px}
+  .muted{color:var(--muted)}
+
+  .timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+  .timeline li{position:relative;padding:0 0 18px 16px}
+  .timeline li::before{content:"";position:absolute;left:-26px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--primary-2)}
+  .timeline li.err::before{border-color:var(--st-atr)}
+  .timeline li.obs::before{border-color:var(--st-obs)}
+  .timeline li.ok::before{border-color:var(--st-apr)}
+  .timeline li.pend::before{border-color:var(--st-pend);border-style:dashed}
+  .timeline .t{font-size:12px;color:var(--muted)}
+  .timeline .h{font-weight:600}
+  .figure{font-size:34px;font-weight:700;color:var(--primary)}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(20,30,45,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modal{background:#fff;border-radius:12px;max-width:480px;width:100%;padding:20px}
+  .modal h3{margin:0 0 12px}
+  .toast{position:fixed;bottom:22px;right:22px;background:#1f2733;color:#fff;padding:11px 16px;border-radius:8px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:360px}
+
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr}
+    .side{flex-direction:row;flex-wrap:wrap;align-items:center}
+    .side .spacer,.brand-sub{display:none}
+    .two{grid-template-columns:1fr}
+    dl.ficha{grid-template-columns:1fr}
+    .main{padding:18px}
+  }
+</style>
+</head>
+<body>
+<div class="disclaimer"><b>Prototipo académico</b> · Ingeniería de Requisitos (UTPL) · Todos los datos son ficticios · No es un sistema oficial ni está afiliado a ACNUR ni a OSMOSYS</div>
+<div id="root"></div>
+
+<script>
+/* ---------- Datos ficticios ---------- */
+const OFFICES = ["Esmeraldas","Guayaquil","Lago Agrio","Ibarra","Tulcán"];
+const INDICATORS = [
+  {code:"PRT-01", name:"Personas registradas en el período", sector:"Protección", freq:"Mensual / trimestral", unit:"personas",
+   def:"Personas con registro nuevo o reactivado en la oficina durante el período, sin contar duplicados.",
+   formula:"Σ registros nuevos + Σ registros reactivados − duplicados detectados",
+   desag:"Sexo, grupo de edad, nacionalidad", fuente:"Plantilla PRT-01 (exportación de la base de registro de la oficina)",
+   resp:"Responsable de Registro de cada oficina", version:"2.0", vigente:"01/10/2026",
+   history:[["1.0","01/01/2026","Versión inicial aprobada por Programas"],["2.0","01/10/2026","Se excluyen duplicados entre oficinas (criterio único nacional)"]]},
+  {code:"PRT-02", name:"Casos de protección gestionados", sector:"Protección", freq:"Trimestral", unit:"casos",
+   def:"Casos de protección con plan de atención activo o cerrado en el período.",
+   formula:"Σ casos con plan de atención (activos + cerrados en el período)",
+   desag:"Tipo de caso, sexo, grupo de edad", fuente:"Plantilla PRT-02 (registro de casos)", resp:"Responsable de Protección de cada oficina",
+   version:"1.0", vigente:"01/01/2026", history:[["1.0","01/01/2026","Versión inicial aprobada por Programas"]]},
+  {code:"CBI-01", name:"Hogares que recibieron asistencia en efectivo", sector:"Medios de vida", freq:"Mensual / trimestral", unit:"hogares",
+   def:"Hogares distintos que recibieron al menos una transferencia en el período.",
+   formula:"Conteo de hogares únicos con ≥ 1 transferencia en el período",
+   desag:"Modalidad, tamaño del hogar, nacionalidad del jefe de hogar", fuente:"Plantilla CBI-01 (listado de transferencias)",
+   resp:"Responsable de Medios de vida", version:"1.1", vigente:"01/07/2026",
+   history:[["1.0","01/01/2026","Versión inicial"],["1.1","01/07/2026","Se cuenta el hogar una sola vez aunque reciba varias transferencias"]]},
+  {code:"EDU-01", name:"NNA apoyados para su inscripción escolar", sector:"Educación", freq:"Trimestral", unit:"NNA",
+   def:"Niñas, niños y adolescentes que recibieron apoyo y quedaron inscritos en el sistema educativo.",
+   formula:"Σ NNA con apoyo y con inscripción confirmada",
+   desag:"Sexo, grupo de edad, nivel educativo", fuente:"Plantilla EDU-01 (seguimiento de inscripciones)", resp:"Responsable de Educación",
+   version:"1.0", vigente:"01/01/2026", history:[["1.0","01/01/2026","Versión inicial aprobada por Programas"]]},
+  {code:"NES-01", name:"Personas con necesidades específicas referidas", sector:"Protección", freq:"Trimestral", unit:"personas",
+   def:"Personas con necesidades específicas referidas a un servicio especializado en el período.",
+   formula:"Σ personas referidas (una vez por persona y período)",
+   desag:"Tipo de necesidad, sexo, grupo de edad", fuente:"Plantilla NES-01 (registro de referencias)", resp:"Responsable de Protección de cada oficina",
+   version:"1.0", vigente:"01/01/2026", history:[["1.0","01/01/2026","Versión inicial aprobada por Programas"]]}
+];
+// estado por oficina e indicador
+const STATUS = {
+  "Esmeraldas": {"PRT-01":"aprobado","PRT-02":"observado","CBI-01":"cargado","EDU-01":"aprobado","NES-01":"pendiente"},
+  "Guayaquil":  {"PRT-01":"aprobado","PRT-02":"aprobado","CBI-01":"aprobado","EDU-01":"aprobado","NES-01":"aprobado"},
+  "Lago Agrio": {"PRT-01":"cargado","PRT-02":"pendiente","CBI-01":"atrasado","EDU-01":"aprobado","NES-01":"cargado"},
+  "Ibarra":     {"PRT-01":"aprobado","PRT-02":"cargado","CBI-01":"aprobado","EDU-01":"aprobado","NES-01":"pendiente"},
+  "Tulcán":     {"PRT-01":"atrasado","PRT-02":"atrasado","CBI-01":"pendiente","EDU-01":"aprobado","NES-01":"cargado"}
+};
+// valores [período anterior, período actual]
+const VALUES = {
+  "PRT-01":{"Esmeraldas":[1102,1245],"Guayaquil":[2310,2398],"Lago Agrio":[640,918],"Ibarra":[455,441],"Tulcán":[380,null]},
+  "PRT-02":{"Esmeraldas":[210,236],"Guayaquil":[395,402],"Lago Agrio":[118,null],"Ibarra":[87,95],"Tulcán":[64,null]},
+  "CBI-01":{"Esmeraldas":[820,790],"Guayaquil":[1540,1610],"Lago Agrio":[430,null],"Ibarra":[300,312],"Tulcán":[260,null]},
+  "EDU-01":{"Esmeraldas":[150,162],"Guayaquil":[410,388],"Lago Agrio":[96,102],"Ibarra":[71,74],"Tulcán":[58,83]},
+  "NES-01":{"Esmeraldas":[140,null],"Guayaquil":[260,271],"Lago Agrio":[75,79],"Ibarra":[52,null],"Tulcán":[49,51]}
+};
+const LABEL = {pendiente:"Pendiente",cargado:"Cargado",observado:"Observado",aprobado:"Aprobado",atrasado:"Atrasado"};
+
+const ROLES = {
+  oficina:{label:"Oficina de terreno", user:"María P. (usuaria ficticia)", detail:"Oficina Esmeraldas", office:"Esmeraldas",
+    desc:"Carga los datos de su oficina con la plantilla estándar y sigue el estado de su reporte frente al cierre.",
+    tasks:["Descargar plantillas y cargar datos","Corregir errores de validación","Ver el estado y la trazabilidad de sus cifras"],
+    nav:["panel","carga","fichas","traza"]},
+  im:{label:"Manejo de Información (IM)", user:"Unidad IM (usuario ficticio)", detail:"Oficina nacional · Quito",
+    desc:"Administra el catálogo de indicadores, revisa las cifras calculadas y genera el archivo de carga para OSMOSYS.",
+    tasks:["Administrar las fichas técnicas","Revisar cifras y variaciones","Exportar a OSMOSYS"],
+    nav:["panel","revision","fichas","traza","exportar"]},
+  sector:{label:"Responsable sectorial", user:"Carlos R. (usuario ficticio)", detail:"Sector Protección", sector:"Protección",
+    desc:"Aprueba u observa las cifras de los indicadores de su sector antes de que se exporten.",
+    tasks:["Aprobar u observar cifras","Devolver cifras a la oficina con comentarios","Consultar la trazabilidad"],
+    nav:["panel","revision","fichas","traza"]}
+};
+const NAV = {
+  panel:{label:"Panel del cierre", ver:"V2"},
+  carga:{label:"Cargar datos", ver:"V1"},
+  revision:{label:"Revisión de cifras", ver:"V1·V2"},
+  fichas:{label:"Catálogo de indicadores", ver:"V1"},
+  traza:{label:"Trazabilidad", ver:"V2"},
+  exportar:{label:"Exportar a OSMOSYS", ver:"V1"}
+};
+
+/* ---------- Estado ---------- */
+const S = {role:null, view:"panel", notes:true, upload:{ind:null, step:0, file:null},
+  reviewInd:"PRT-01", fichaInd:"PRT-01", traceOffice:"Esmeraldas", traceInd:"PRT-01", exportSel:{}};
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const fmt = n => n==null ? "—" : n.toLocaleString("es-EC");
+const ver = v => v.split("·").map(x=>`<span class="ver ${x.toLowerCase()}">${x}</span>`).join(" ");
+const chip = st => `<span class="chip s-${st}">${LABEL[st]}</span>`;
+const ind = code => INDICATORS.find(i=>i.code===code);
+const note = txt => `<div class="note"><b>Por validar con los usuarios:</b> ${txt}</div>`;
+function toast(msg){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
+function modal(html){const bg=document.createElement("div");bg.className="modal-bg";bg.innerHTML=`<div class="modal">${html}</div>`;bg.addEventListener("click",e=>{if(e.target===bg)bg.remove();});document.body.appendChild(bg);return bg;}
+function download(name, text){const b=new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+function go(view){S.view=view;render();window.scrollTo(0,0);}
+function visibleIndicators(){const r=ROLES[S.role];return r.sector?INDICATORS.filter(i=>i.sector===r.sector):INDICATORS;}
+function visibleOffices(){const r=ROLES[S.role];return r.office?[r.office]:OFFICES;}
+
+/* ---------- Pantalla: inicio ---------- */
+function renderLogin(){
+  $("#root").innerHTML = `
+  <div class="login">
+    <h1>SCTA</h1>
+    <p class="sub">Sistema de carga, transformación y análisis de indicadores · Seleccione un perfil de demostración</p>
+    <div class="roles">
+      ${Object.entries(ROLES).map(([k,r])=>`
+        <div class="role-card">
+          <h3>${r.label}</h3>
+          <div class="muted" style="font-size:12.5px">${r.detail}</div>
+          <p>${r.desc}</p>
+          <ul>${r.tasks.map(t=>`<li>${t}</li>`).join("")}</ul>
+          <button class="btn primary" data-role="${k}">Entrar como ${r.label.toLowerCase()}</button>
+        </div>`).join("")}
+    </div>
+    <div class="sso"><b>Nota del prototipo:</b> en el sistema real el acceso sería con la cuenta institucional y los permisos dependerían del rol y de la oficina (CP10 · <span class="ver v1">V1</span>). Aquí se elige un perfil para recorrer las pantallas.</div>
+  </div>`;
+  document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{S.role=b.dataset.role;S.view="panel";render();});
+}
+
+/* ---------- Estructura de la aplicación ---------- */
+function shell(title, verTag, body){
+  const r = ROLES[S.role];
+  $("#root").innerHTML = `
+  <div class="app">
+    <aside class="side">
+      <div class="brand">SCTA</div>
+      <div class="brand-sub">Indicadores · Período T4 2026</div>
+      ${r.nav.map(v=>`<button class="nav-item ${S.view===v?"active":""}" data-nav="${v}"><span>${NAV[v].label}</span>${ver(NAV[v].ver)}</button>`).join("")}
+      <div class="spacer"></div>
+      <div class="who"><b>${r.user}</b>${r.label} · ${r.detail}<br><button class="link-btn" id="logout">Cambiar de perfil</button></div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div><div class="crumb">${r.label}</div><h2>${title} ${ver(verTag)}</h2></div>
+        <label class="toggle"><input type="checkbox" id="notes" ${S.notes?"checked":""}> Mostrar preguntas por validar</label>
+      </div>
+      ${body}
+    </main>
+  </div>`;
+  document.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>go(b.dataset.nav));
+  $("#logout").onclick=()=>{S.role=null;render();};
+  $("#notes").onchange=e=>{S.notes=e.target.checked;document.body.classList.toggle("hide-notes",!S.notes);};
+}
+
+/* ---------- Pantalla: panel del cierre ---------- */
+function renderPanel(){
+  const offs = visibleOffices(), inds = visibleIndicators();
+  let counts = {pendiente:0,cargado:0,observado:0,aprobado:0,atrasado:0}, total=0;
+  offs.forEach(o=>inds.forEach(i=>{counts[STATUS[o][i.code]]++;total++;}));
+  const pct = Math.round(((counts.cargado+counts.observado+counts.aprobado)/total)*100);
+  const isOffice = S.role==="oficina";
+  const body = `
+    <div class="deadline">
+      <div><div class="muted" style="font-size:12px">Cierre de OSMOSYS · T4 2026</div><div class="big">15 de enero de 2027</div></div>
+      <div><div class="muted" style="font-size:12px">Plazo interno para oficinas</div><div class="big" style="font-size:16px">10 de enero de 2027</div></div>
+      <div><div class="muted" style="font-size:12px">Hoy (simulado): 8 de enero</div><div class="big" style="color:var(--st-obs)">Faltan 2 días para el plazo interno</div></div>
+      ${isOffice?`<div style="margin-left:auto"><button class="btn" id="reopen">Solicitar reapertura ${ver("V2")}</button></div>`:""}
+    </div>
+    <div class="grid-kpi">
+      <div class="kpi"><div class="n">${pct}%</div><div class="l">de las cifras ya cargadas</div></div>
+      <div class="kpi"><div class="n" style="color:var(--st-apr)">${counts.aprobado}</div><div class="l">aprobadas</div></div>
+      <div class="kpi"><div class="n" style="color:var(--st-obs)">${counts.observado}</div><div class="l">observadas (requieren corrección)</div></div>
+      <div class="kpi"><div class="n" style="color:var(--st-atr)">${counts.atrasado}</div><div class="l">atrasadas</div></div>
+    </div>
+    <div class="card">
+      <h3>Estado del reporte por oficina e indicador</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Oficina</th>${inds.map(i=>`<th title="${i.name}">${i.code}</th>`).join("")}</tr></thead>
+        <tbody>${offs.map(o=>`<tr><td><b>${o}</b></td>${inds.map(i=>`<td><button class="chip s-${STATUS[o][i.code]}" data-cell="${o}|${i.code}">${LABEL[STATUS[o][i.code]]}</button></td>`).join("")}</tr>`).join("")}</tbody>
+      </table></div>
+      <div class="legend">Haga clic en un estado para ${isOffice?"cargar o corregir los datos, o ver su trazabilidad":"ver la trazabilidad de la cifra"}.</div>
+    </div>
+    <div class="card">
+      <h3>Indicadores del período</h3>
+      <table><thead><tr><th>Código</th><th>Indicador</th><th>Sector</th><th>Frecuencia</th></tr></thead>
+      <tbody>${inds.map(i=>`<tr><td>${i.code}</td><td>${i.name}</td><td>${i.sector}</td><td>${i.freq}</td></tr>`).join("")}</tbody></table>
+    </div>
+    ${note(isOffice
+      ? "¿Quién autoriza una reapertura: IM o el responsable sectorial? ¿Debe haber un número máximo de reaperturas por período?"
+      : "¿Este panel basta para seguir el cierre o IM necesita además alertas automáticas a las oficinas atrasadas? ¿Qué significa exactamente «atrasado»: vencido el plazo interno o el de OSMOSYS?")}`;
+  shell("Panel del cierre","V2",body);
+  document.querySelectorAll("[data-cell]").forEach(b=>b.onclick=()=>{
+    const [o,c]=b.dataset.cell.split("|"); const st=STATUS[o][c];
+    if(isOffice && ["pendiente","observado","atrasado"].includes(st)){S.upload={ind:c,step:0,file:null};go("carga");}
+    else {S.traceOffice=o;S.traceInd=c;go("traza");}
+  });
+  const r=$("#reopen"); if(r) r.onclick=reopenModal;
+}
+function reopenModal(){
+  const m=modal(`<h3>Solicitar reapertura ${ver("V2")}</h3>
+    <div class="field"><label>Indicador</label><select id="rInd">${INDICATORS.map(i=>`<option>${i.code} · ${i.name}</option>`).join("")}</select></div>
+    <div class="field"><label>Motivo</label><textarea id="rWhy" rows="3" placeholder="Ej.: el socio entregó datos adicionales después del cierre"></textarea></div>
+    ${note("¿Qué motivos son válidos para reabrir? ¿Se exige adjuntar un respaldo?")}
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="mC">Cancelar</button><button class="btn primary" id="mS">Enviar solicitud</button></div>`);
+  m.querySelector("#mC").onclick=()=>m.remove();
+  m.querySelector("#mS").onclick=()=>{m.remove();toast("Solicitud enviada a IM. Recibirá una notificación con la respuesta.");};
+}
+
+/* ---------- Pantalla: cargar datos ---------- */
+function renderCarga(){
+  const office = ROLES[S.role].office;
+  if(!S.upload.ind){ const p = INDICATORS.find(i=>["pendiente","observado","atrasado"].includes(STATUS[office][i.code])); S.upload.ind = p?p.code:"PRT-01"; }
+  const I = ind(S.upload.ind), st = S.upload.step;
+  const stepBar = `<div class="steps">
+     <span class="step ${st===0?"on":"done"}">1 · Plantilla y archivo</span>
+     <span class="step ${st===1?"on":st>1?"done":""}">2 · Resultado de la validación</span>
+     <span class="step ${st===2?"on":""}">3 · Cifra calculada</span></div>`;
+  let content="";
+  if(st===0){
+    content = `
+    <div class="card">
+      <h3>1. Elija el indicador y descargue la plantilla</h3>
+      <div class="row">
+        <div class="field" style="min-width:320px"><label>Indicador</label>
+          <select id="uInd">${INDICATORS.map(i=>`<option value="${i.code}" ${i.code===I.code?"selected":""}>${i.code} · ${i.name} — ${LABEL[STATUS[office][i.code]]}</option>`).join("")}</select></div>
+        <div class="field"><label>Período</label><select disabled><option>T4 2026 (oct–dic)</option></select></div>
+        <div class="field"><label>Oficina</label><select disabled><option>${office}</option></select></div>
+      </div>
+      <div class="row"><button class="btn" id="tpl">Descargar plantilla ${I.code} (.csv)</button><button class="btn" id="seeF">Ver ficha técnica</button></div>
+      ${STATUS[office][I.code]==="observado"?`<div class="note" style="background:#fdf1dc;border-color:#e9b65c"><b>Observación del responsable de Protección:</b> «Revisar los casos cerrados en diciembre; parecen contarse dos veces». Corrija el archivo y vuelva a cargarlo.</div>`:""}
+    </div>
+    <div class="card">
+      <h3>2. Cargue el archivo completado ${ver("V1")}</h3>
+      <div class="drop"><strong>Arrastre el archivo aquí</strong> o selecciónelo<br><br>
+        <input type="file" id="file" accept=".csv,.xlsx"> &nbsp; o &nbsp; <button class="btn sm" id="sample">Usar archivo de ejemplo</button>
+        <div style="margin-top:10px;font-size:12px">Formatos: .xlsx o .csv generados desde la plantilla oficial</div></div>
+      ${note("¿Una plantilla por indicador y por oficina es práctica, o las oficinas prefieren una sola plantilla con todos sus indicadores del período?")}
+    </div>`;
+  } else if(st===1){
+    content = `
+    <div class="card">
+      <h3>Resultado de la validación · ${S.upload.file} ${ver("V1")}</h3>
+      <div class="grid-kpi">
+        <div class="kpi"><div class="n">128</div><div class="l">filas leídas</div></div>
+        <div class="kpi"><div class="n" style="color:var(--st-apr)">125</div><div class="l">filas válidas</div></div>
+        <div class="kpi"><div class="n" style="color:var(--st-atr)">3</div><div class="l">filas con errores</div></div>
+      </div>
+      <table><thead><tr><th>Fila</th><th>Columna</th><th>Valor</th><th>Error</th></tr></thead><tbody>
+        <tr><td>17</td><td>edad</td><td>134</td><td>Fuera de rango (0 a 110 años)</td></tr>
+        <tr><td>52</td><td>sexo</td><td><i class="muted">vacío</i></td><td>Campo obligatorio</td></tr>
+        <tr><td>98</td><td>fecha_registro</td><td>14/09/2026</td><td>La fecha no pertenece al período T4 2026</td></tr>
+      </tbody></table>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="errs">Descargar reporte de errores</button>
+        <button class="btn primary" id="fixed">Cargar archivo corregido</button>
+        <button class="btn" disabled title="Regla por definir">Enviar solo las filas válidas</button>
+      </div>
+      ${note("¿Se permite enviar solo las filas válidas, o el archivo completo debe estar sin errores? ¿Qué rangos de edad y qué campos obligatorios define cada ficha?")}
+    </div>`;
+  } else {
+    const v = VALUES[I.code][office][1] ?? 1245;
+    content = `
+    <div class="card">
+      <h3>Archivo validado y cifra calculada ${ver("V1")}</h3>
+      <p class="muted">La cifra se calculó con la fórmula vigente de la ficha ${I.code} v${I.version}. Ya no se calcula en Excel.</p>
+      <div class="row" style="gap:30px;align-items:flex-end">
+        <div><div class="muted" style="font-size:12px">${I.name} · ${office} · T4 2026</div><div class="figure">${fmt(v)} <span style="font-size:16px" class="muted">${I.unit}</span></div></div>
+        <div><span class="formula">${I.formula}</span></div>
+      </div>
+      <div class="row" style="margin-top:16px"><span>Estado: ${chip("cargado")}</span><span class="muted">Siguiente paso: revisión de IM y aprobación del responsable sectorial.</span></div>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="toTrace">Ver la trazabilidad de la cifra</button><button class="btn" id="toPanel">Volver al panel</button></div>
+    </div>`;
+  }
+  shell("Cargar datos","V1",stepBar+content);
+  if(st===0){
+    $("#uInd").onchange=e=>{S.upload.ind=e.target.value;render();};
+    $("#tpl").onclick=()=>download(`plantilla_${I.code}_${office}_T4-2026.csv`,"id_persona,fecha_registro,tipo_registro,sexo,edad,nacionalidad\nREG-000001,05/10/2026,nuevo,F,34,VEN\n");
+    $("#seeF").onclick=()=>{S.fichaInd=I.code;go("fichas");};
+    const pick=n=>{S.upload.file=n;S.upload.step=1;render();};
+    $("#file").onchange=e=>{if(e.target.files[0])pick(e.target.files[0].name);};
+    $("#sample").onclick=()=>pick(`${I.code}_${office}_T4-2026.xlsx`);
+  } else if(st===1){
+    $("#errs").onclick=()=>download("errores_validacion.csv","fila,columna,valor,error\n17,edad,134,Fuera de rango (0 a 110 años)\n52,sexo,,Campo obligatorio\n98,fecha_registro,14/09/2026,La fecha no pertenece al período T4 2026\n");
+    $("#fixed").onclick=()=>{STATUS[office][I.code]="cargado"; if(VALUES[I.code][office][1]==null) VALUES[I.code][office][1]=Math.round(VALUES[I.code][office][0]*1.06); S.upload.step=2; render(); toast("Archivo corregido validado sin errores.");};
+  } else {
+    $("#toTrace").onclick=()=>{S.traceOffice=office;S.traceInd=I.code;go("traza");};
+    $("#toPanel").onclick=()=>{S.upload={ind:null,step:0,file:null};go("panel");};
+  }
+}
+
+/* ---------- Pantalla: catálogo de indicadores ---------- */
+function renderFichas(){
+  const I = ind(S.fichaInd), isIM = S.role==="im";
+  const body = `
+  <div class="two">
+    <div>${INDICATORS.map(i=>`<button class="list-item ${i.code===I.code?"active":""}" data-f="${i.code}"><b>${i.code}</b> · ${i.name}<small>${i.sector} · v${i.version}</small></button>`).join("")}
+      ${isIM?`<button class="btn" style="width:100%">+ Nuevo indicador</button>`:""}</div>
+    <div>
+      <div class="card">
+        <h3>Ficha técnica · ${I.code} ${ver("V1")}</h3>
+        <dl class="ficha">
+          <dt>Nombre</dt><dd>${I.name}</dd>
+          <dt>Definición</dt><dd>${I.def}</dd>
+          <dt>Fórmula</dt><dd><span class="formula">${I.formula}</span></dd>
+          <dt>Desagregaciones</dt><dd>${I.desag}</dd>
+          <dt>Fuente</dt><dd>${I.fuente}</dd>
+          <dt>Frecuencia</dt><dd>${I.freq}</dd>
+          <dt>Sector</dt><dd>${I.sector}</dd>
+          <dt>Responsable del dato</dt><dd>${I.resp}</dd>
+          <dt>Estado</dt><dd>${chip("aprobado")} Aprobada por Programas · versión ${I.version}, vigente desde ${I.vigente}</dd>
+        </dl>
+        ${isIM?`<div class="row" style="margin-top:14px"><button class="btn primary" id="newVer">Proponer nueva versión ${ver("V2")}</button></div>`:`<p class="muted" style="margin-top:14px">Todas las oficinas calculan este indicador con la misma ficha. Solo IM puede proponer cambios.</p>`}
+      </div>
+      <div class="card">
+        <h3>Historial de versiones ${ver("V2")}</h3>
+        <table><thead><tr><th>Versión</th><th>Vigente desde</th><th>Cambio</th></tr></thead>
+        <tbody>${I.history.slice().reverse().map(h=>`<tr><td>v${h[0]}</td><td>${h[1]}</td><td>${h[2]}</td></tr>`).join("")}</tbody></table>
+        <p class="muted" style="font-size:12.5px;margin-bottom:0">Las cifras de períodos anteriores se mantienen calculadas con la versión que estaba vigente en su momento.</p>
+      </div>
+      ${note("¿Programas debe aprobar cada cambio de fórmula o solo los indicadores nuevos? ¿Las oficinas necesitan ver ejemplos de cálculo en la ficha?")}
+    </div>
+  </div>`;
+  shell("Catálogo de indicadores","V1",body);
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.fichaInd=b.dataset.f;render();});
+  const nv=$("#newVer"); if(nv) nv.onclick=()=>toast("Se abriría el formulario de la nueva versión, que pasa a aprobación de Programas.");
+}
+
+/* ---------- Pantalla: revisión de cifras ---------- */
+function renderRevision(){
+  const inds = visibleIndicators();
+  if(!inds.find(i=>i.code===S.reviewInd)) S.reviewInd = inds[0].code;
+  const I = ind(S.reviewInd), isSector = S.role==="sector";
+  let tPrev=0,tCur=0;
+  const rows = OFFICES.map(o=>{
+    const [p,c]=VALUES[I.code][o]; const st=STATUS[o][I.code];
+    if(c!=null){tPrev+=p;tCur+=c;}
+    const varPct = c==null?null:Math.round(((c-p)/p)*100);
+    const atypical = varPct!=null && Math.abs(varPct)>=30;
+    const canAct = c!=null && st!=="aprobado";
+    const actions = c==null ? `<span class="muted">Sin datos</span>` :
+      isSector ? (canAct?`<button class="btn sm ok" data-ap="${o}">Aprobar</button> <button class="btn sm warn" data-ob="${o}">Observar</button>`:`<span class="muted">—</span>`)
+               : (st==="cargado"?`<button class="btn sm" data-rv="${o}">Marcar revisada</button>`:`<span class="muted">—</span>`);
+    return `<tr><td><b>${o}</b></td><td class="num">${fmt(p)}</td><td class="num"><a href="#" data-tr="${o}">${fmt(c)}</a></td>
+      <td class="num">${varPct==null?"—":(varPct>0?"+":"")+varPct+"%"} ${atypical?`<span class="flag" title="Variación atípica">▲ atípica</span> ${ver("V2")}`:""}</td>
+      <td>${chip(st)}</td><td>${actions}</td></tr>`;
+  }).join("");
+  const body = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="field" style="min-width:340px;margin:0"><label>Indicador</label>
+          <select id="rvInd">${inds.map(i=>`<option value="${i.code}" ${i.code===I.code?"selected":""}>${i.code} · ${i.name}</option>`).join("")}</select></div>
+        <div class="muted" style="font-size:13px">Fórmula vigente: <span class="formula">${I.formula}</span> (v${I.version})</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Cifras calculadas · T4 2026 frente a T3 2026</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Oficina</th><th class="num">T3 2026</th><th class="num">T4 2026</th><th class="num">Variación</th><th>Estado</th><th>${isSector?"Aprobación "+ver("V2"):"Revisión IM "+ver("V1")}</th></tr></thead>
+        <tbody>${rows}<tr class="total"><td>Consolidado nacional</td><td class="num">${fmt(tPrev)}*</td><td class="num">${fmt(tCur)}*</td><td colspan="3" class="muted" style="font-weight:400">* Parcial: solo oficinas con datos en T4 2026</td></tr></tbody>
+      </table></div>
+      <p class="muted" style="font-size:12.5px">Haga clic en una cifra para ver de dónde sale. ${isSector?"Las cifras observadas vuelven a la oficina con su comentario.":"En la versión 2 el responsable sectorial aprueba u observa después de la revisión de IM."}</p>
+    </div>
+    ${note("¿Qué necesita ver quien revisa para aprobar sin abrir el Excel de la oficina? ¿Basta la variación frente al período anterior? ¿Desde qué porcentaje una variación se considera atípica?")}`;
+  shell("Revisión de cifras", isSector?"V2":"V1", body);
+  $("#rvInd").onchange=e=>{S.reviewInd=e.target.value;render();};
+  document.querySelectorAll("[data-tr]").forEach(a=>a.onclick=e=>{e.preventDefault();S.traceOffice=a.dataset.tr;S.traceInd=I.code;go("traza");});
+  document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{toast(`Cifra de ${b.dataset.rv} marcada como revisada por IM.`);b.outerHTML='<span class="muted">Revisada ✓</span>';});
+  document.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{STATUS[b.dataset.ap][I.code]="aprobado";render();toast(`Cifra de ${b.dataset.ap} aprobada.`);});
+  document.querySelectorAll("[data-ob]").forEach(b=>b.onclick=()=>{
+    const o=b.dataset.ob;
+    const m=modal(`<h3>Observar cifra · ${o}</h3><p class="muted">${I.code} · T4 2026 · ${fmt(VALUES[I.code][o][1])} ${I.unit}</p>
+      <div class="field"><label>Comentario para la oficina (obligatorio)</label><textarea id="obTxt" rows="3" placeholder="Ej.: confirmar el aumento de registros reactivados en noviembre"></textarea></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" id="mC">Cancelar</button><button class="btn primary" id="mS">Devolver a la oficina</button></div>`);
+    m.querySelector("#mC").onclick=()=>m.remove();
+    m.querySelector("#mS").onclick=()=>{ if(!m.querySelector("#obTxt").value.trim()){m.querySelector("#obTxt").style.borderColor="var(--st-atr)";return;}
+      m.remove(); STATUS[o][I.code]="observado"; render(); toast(`Se notificó a la oficina ${o} con su comentario.`); };
+  });
+}
+
+/* ---------- Pantalla: trazabilidad ---------- */
+function traceEvents(o,code){
+  const I=ind(code), st=STATUS[o][code], v=VALUES[code][o][1];
+  if(o==="Esmeraldas" && code==="PRT-01") return [
+    ["ok","03/01/2027 09:12","Carga del archivo","María P. subió «PRT-01_Esmeraldas_T4-2026.xlsx» (128 filas)","V1"],
+    ["err","03/01/2027 09:12","Validación con errores","3 filas rechazadas: edad fuera de rango, sexo vacío, fecha fuera del período","V1"],
+    ["ok","03/01/2027 10:40","Carga del archivo corregido","Versión 2 del archivo · 128 filas · sin errores","V1"],
+    ["ok","03/01/2027 10:40","Cálculo","Fórmula PRT-01 v2.0 → 1.245 personas","V1"],
+    ["ok","04/01/2027 16:05","Revisión de IM","Unidad IM marcó la cifra como revisada","V1"],
+    ["obs","05/01/2027 11:30","Observación del responsable de Protección","«Confirmar el aumento de 32 registros reactivados en noviembre»","V2"],
+    ["ok","06/01/2027 09:15","Respuesta de la oficina","Sin cambios en la cifra; se adjuntó la justificación","V2"],
+    ["ok","06/01/2027 14:20","Aprobación","Carlos R., responsable de Protección","V2"],
+    ["pend","—","Exportación a OSMOSYS","Pendiente: se incluirá en el próximo archivo de carga","V1"]];
+  const ev=[];
+  if(st==="pendiente"||st==="atrasado"){ev.push(["pend","—","Sin carga",st==="atrasado"?"La oficina no cargó los datos antes del plazo interno":"La oficina aún no carga los datos","V1"]);return ev;}
+  ev.push(["ok","04/01/2027 10:02","Carga del archivo",`Archivo «${code}_${o}_T4-2026.xlsx» · sin errores`,"V1"]);
+  ev.push(["ok","04/01/2027 10:02","Cálculo",`Fórmula ${code} v${I.version} → ${fmt(v)} ${I.unit}`,"V1"]);
+  if(st==="observado") ev.push(["obs","06/01/2027 15:40","Observación","Devuelta a la oficina: «Revisar los casos cerrados en diciembre; parecen contarse dos veces»","V2"]);
+  if(st==="aprobado"){ev.push(["ok","05/01/2027 09:30","Revisión de IM","Marcada como revisada","V1"]);ev.push(["ok","06/01/2027 12:00","Aprobación",`Responsable de ${I.sector}`,"V2"]);}
+  ev.push(["pend","—","Exportación a OSMOSYS",st==="aprobado"?"Lista para exportar":"Requiere aprobación antes de exportar","V1"]);
+  return ev;
+}
+function renderTraza(){
+  const offs = visibleOffices(); if(!offs.includes(S.traceOffice)) S.traceOffice=offs[0];
+  const I=ind(S.traceInd), o=S.traceOffice, v=VALUES[I.code][o][1], st=STATUS[o][I.code];
+  const ev = traceEvents(o,I.code);
+  const body = `
+    <div class="card"><div class="row">
+      <div class="field" style="margin:0"><label>Oficina</label><select id="tO" ${offs.length===1?"disabled":""}>${offs.map(x=>`<option ${x===o?"selected":""}>${x}</option>`).join("")}</select></div>
+      <div class="field" style="margin:0;min-width:320px"><label>Indicador</label><select id="tI">${INDICATORS.map(i=>`<option value="${i.code}" ${i.code===I.code?"selected":""}>${i.code} · ${i.name}</option>`).join("")}</select></div>
+      <div class="field" style="margin:0"><label>Período</label><select disabled><option>T4 2026</option></select></div>
+      <div class="row" style="margin-left:auto;gap:6px"><span class="muted" style="font-size:12px">Filtros avanzados</span>${ver("V3")}</div>
+    </div></div>
+    <div class="two">
+      <div class="card"><div class="muted" style="font-size:12px">${I.name}<br>${o} · T4 2026</div>
+        <div class="figure">${fmt(v)}</div><div class="muted">${I.unit}</div><div style="margin-top:10px">${chip(st)}</div>
+        <p class="muted" style="font-size:12.5px">Ficha aplicada: ${I.code} v${I.version}</p>
+        ${v!=null?`<button class="btn sm" id="rowsBtn">Ver filas de origen</button>`:""}</div>
+      <div class="card"><h3>Historial de la cifra ${ver("V2")}</h3>
+        <ul class="timeline">${ev.map(e=>`<li class="${e[0]}"><div class="t">${e[1]} · ${ver(e[4])}</div><div class="h">${e[2]}</div><div>${e[3]}</div></li>`).join("")}</ul>
+        <p class="muted" style="font-size:12.5px;margin:0">En la versión 1 solo se registra quién cargó cada archivo y cuándo. El historial completo de cambios y aprobaciones llega con la versión 2.</p></div>
+    </div>
+    ${note("¿Cuánto detalle necesitan IM y los auditores: el archivo completo, las filas que cambiaron o solo el resumen de eventos? ¿Cuánto tiempo deben conservarse los archivos de origen?")}`;
+  shell("Trazabilidad de una cifra","V2",body);
+  const tO=$("#tO"); if(tO) tO.onchange=e=>{S.traceOffice=e.target.value;render();};
+  $("#tI").onchange=e=>{S.traceInd=e.target.value;render();};
+  const rb=$("#rowsBtn"); if(rb) rb.onclick=()=>{
+    const m=modal(`<h3>Filas de origen (muestra)</h3><p class="muted" style="font-size:12.5px">Datos ficticios. En el sistema se mostrarían solo a usuarios autorizados.</p>
+      <table><thead><tr><th>ID</th><th>Fecha</th><th>Tipo</th><th>Sexo</th><th>Edad</th></tr></thead><tbody>
+      <tr><td>REG-004812</td><td>02/10/2026</td><td>nuevo</td><td>F</td><td>29</td></tr>
+      <tr><td>REG-004813</td><td>02/10/2026</td><td>nuevo</td><td>M</td><td>7</td></tr>
+      <tr><td>REG-001177</td><td>15/11/2026</td><td>reactivado</td><td>F</td><td>41</td></tr>
+      <tr><td>REG-004990</td><td>03/12/2026</td><td>nuevo</td><td>M</td><td>36</td></tr></tbody></table>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="mC">Cerrar</button></div>`);
+    m.querySelector("#mC").onclick=()=>m.remove();
+  };
+}
+
+/* ---------- Pantalla: exportar a OSMOSYS ---------- */
+function renderExportar(){
+  const rows = INDICATORS.map(i=>{
+    const missing = OFFICES.filter(o=>STATUS[o][i.code]!=="aprobado");
+    return {i, ready:missing.length===0, missing};
+  });
+  const body = `
+    <div class="card">
+      <h3>Indicadores listos para OSMOSYS · T4 2026</h3>
+      <p class="muted" style="margin-top:0">Solo se exportan los indicadores con las cifras de todas las oficinas aprobadas.</p>
+      <table><thead><tr><th></th><th>Indicador</th><th>Oficinas aprobadas</th><th>Situación</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td><input type="checkbox" data-x="${r.i.code}" ${r.ready?"":"disabled"} ${S.exportSel[r.i.code]?"checked":""}></td>
+        <td><b>${r.i.code}</b> · ${r.i.name}</td><td>${OFFICES.length-r.missing.length} de ${OFFICES.length}</td>
+        <td>${r.ready?chip("aprobado"):`<span class="muted">Faltan: ${r.missing.join(", ")}</span>`}</td></tr>`).join("")}</tbody></table>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="gen">Generar archivo de carga de OSMOSYS (.csv)</button>
+        <span class="muted" style="font-size:12.5px">En la versión 1, IM sube el archivo manualmente a OSMOSYS.</span></div>
+    </div>
+    <div class="card" style="opacity:.75">
+      <h3>Envío automático a OSMOSYS ${ver("V3")}</h3>
+      <p class="muted" style="margin:0">Disponible solo si la sede y TI autorizan la integración. Mientras tanto se usa la exportación de archivos.</p>
+    </div>
+    ${note("¿OSMOSYS acepta cargas parciales por indicador o exige el período completo? ¿Qué columnas y qué codificación exige exactamente su formato de carga?")}`;
+  shell("Exportar a OSMOSYS","V1",body);
+  document.querySelectorAll("[data-x]").forEach(c=>c.onchange=()=>{S.exportSel[c.dataset.x]=c.checked;});
+  $("#gen").onclick=()=>{
+    const sel = Object.keys(S.exportSel).filter(k=>S.exportSel[k]);
+    if(!sel.length){toast("Seleccione al menos un indicador listo para exportar.");return;}
+    let csv="periodo,oficina,indicador,valor,version_ficha\n";
+    sel.forEach(c=>OFFICES.forEach(o=>{csv+=`T4-2026,${o},${c},${VALUES[c][o][1]},${ind(c).version}\n`;}));
+    download("carga_OSMOSYS_T4-2026.csv",csv); toast(`Archivo generado con ${sel.length} indicador(es).`);
+  };
+}
+
+/* ---------- Enrutador ---------- */
+function render(){
+  if(!S.role){renderLogin();return;}
+  if(!ROLES[S.role].nav.includes(S.view)) S.view="panel";
+  ({panel:renderPanel,carga:renderCarga,fichas:renderFichas,revision:renderRevision,traza:renderTraza,exportar:renderExportar})[S.view]();
+  document.body.classList.toggle("hide-notes",!S.notes);
+}
+render();
+</script>
+</body>
+</html>
